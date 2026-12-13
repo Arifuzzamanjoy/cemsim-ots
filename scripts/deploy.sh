@@ -20,8 +20,9 @@ cd "$ROOT"
 STATE="${DUOSIM_DEPLOY_STATE:-$ROOT/.duosim/deploy}"
 BRANCH="${DUOSIM_DEPLOY_BRANCH:-main}"
 REMOTE="${DUOSIM_DEPLOY_REMOTE:-origin}"
-# restart order matters: the FreeCAD worker first, then the app that talks to it
-UNITS="${DUOSIM_UNITS:-duosim-freecad.service duosim.service}"
+# restart order matters: the FreeCAD worker first, then the app that talks to it.  cemsim.service is the
+# unit name from before the rename, still used by servers set up then; units not installed are skipped.
+UNITS="${DUOSIM_UNITS:-duosim-freecad.service duosim.service cemsim.service}"
 SYNC_CMD="${DUOSIM_DEPLOY_SYNC_CMD:-uv sync --frozen --extra ai}"
 TEST_CMD="${DUOSIM_DEPLOY_TEST_CMD:-.venv/bin/python -m pytest -q -x -p no:cacheprovider tests/test_design_spec.py tests/test_design_llm.py tests/test_api_design.py tests/test_platform.py tests/test_server.py}"
 HEALTH_URLS="${DUOSIM_HEALTH_URLS:-http://127.0.0.1:8000/api/snapshots}"

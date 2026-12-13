@@ -94,6 +94,10 @@ The commands above assume an `ubuntu` deploy user. With root, the differences ar
   today (the token file may then be `0600 root`). Running the services unprivileged is the safer choice, but it
   is not required for CD to work.
 * The restricted key still cannot open a shell, even though it belongs to root.
+* A server still running the pre-rename `cemsim.service` unit needs nothing extra: `deploy.sh` restarts it too
+  (each of `duosim-freecad.service`, `duosim.service`, `cemsim.service` that is installed).
+* Do not edit files in the deployed checkout: `deploy.sh` refuses a dirty working tree (exit 4). Develop in a
+  separate clone or `git worktree`.
 
 ## What the safety net does and does not give you
 
