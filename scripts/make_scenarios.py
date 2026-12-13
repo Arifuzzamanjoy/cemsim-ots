@@ -9,7 +9,7 @@ sim = Simulator()
 sim.load_file("nominal")
 sim.run(1800)  # settle trace species (NO) etc.
 sim.events.rows.clear()
-sim.save_file("nominal", "Nominal operation 3000 t/d (calibrated steady state)")
+sim.save_file("nominal", "Nominal operation 3000 t/d (calibrated steady state)", builtin=True)
 k = sim.kpi
 print(
     "nominal:",
@@ -60,7 +60,7 @@ assert sim.drives["COAL_KILN"].running, "main burner not running in hot standby"
 assert sim.kpi["T_ph_exit"] < 500, f"hot standby PH exit too hot: {sim.kpi['T_ph_exit']:.0f} C"
 sim.events.rows.clear()
 sim.alarms.active.clear()
-sim.save_file("hot_standby", "Kiln hot on low fire, no feed, calciner off - practise feed start-up")
+sim.save_file("hot_standby", "Kiln hot on low fire, no feed, calciner off - practise feed start-up", builtin=True)
 k = sim.kpi
 print(
     "hot standby:",

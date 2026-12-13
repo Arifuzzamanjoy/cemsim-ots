@@ -83,6 +83,6 @@ sim.pids["AIC_O2"].set_mode("MAN")
 for g in sim.groups.values():
     g.state = "RUNNING"
 sim.plant.acc = dict.fromkeys(sim.plant.acc, 0.0)
-p = sim.save_file(OUT, "Nominal operation 3000 t/d (calibrated steady state)")
+p = sim.save_file(OUT, "Nominal operation 3000 t/d (calibrated steady state)", builtin=True)
 print("saved", p)
 print({k: round(v) for k, v in sim.heat_balance().items()})

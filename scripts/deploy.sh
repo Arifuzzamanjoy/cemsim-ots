@@ -89,6 +89,7 @@ exec 9>"$STATE/lock"
 flock -n 9 || die "another deploy is running" 3
 
 if ! git diff --quiet || ! git diff --cached --quiet; then
+  git status --short --untracked-files=no | sed 's/^/  dirty: /' >&2
   die "the working tree has uncommitted changes; refusing to overwrite them" 4
 fi
 

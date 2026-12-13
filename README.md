@@ -94,7 +94,9 @@ uv run duosim --port 8000                 # http://localhost:8000 = landing page
 Open http://localhost:8000/hmi for the operator HMI, then the **3D plant ↗** button (or /3d).
 
 The calibrated filesets `data/snapshots/nominal.json` (steady operation) and `hot_standby.json`
-(kiln on low fire, no feed) are included. After changing model parameters, re-settle them:
+(kiln on low fire, no feed) are included. Filesets saved from the HMI go to `.duosim/snapshots/`
+(git-ignored; set `DUOSIM_SNAPSHOT_DIR` to move it) and shadow a shipped one of the same name.
+After changing model parameters, re-settle the shipped ones:
 
 ```bash
 .venv/bin/python scripts/calibrate.py 10 nominal nominal   # closed loops + "expert operator" to steady state

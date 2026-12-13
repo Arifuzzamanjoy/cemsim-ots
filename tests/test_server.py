@@ -131,15 +131,29 @@ def test_fileset_rejects_foreign_files(tmp_path):
         fileset.load(p)
 
 
-def test_save_file_uses_validated_names():
+def test_save_file_uses_validated_names(tmp_path, monkeypatch):
+    monkeypatch.setenv("DUOSIM_SNAPSHOT_DIR", str(tmp_path))
     sim = Simulator()
     sim.load_file("nominal")
     path = sim.save_file("pytest_tmp_state", "tmp")
-    try:
-        assert path.parent == DATA / "snapshots" and path.suffix == ".json"
-        sim.load_file("pytest_tmp_state")
-    finally:
-        path.unlink(missing_ok=True)
+    assert path.parent == tmp_path and path.suffix == ".json"
+    sim.load_file("pytest_tmp_state")
+    assert "pytest_tmp_state" in {s["name"] for s in Simulator.list_files()}
+
+
+def test_hmi_save_never_touches_the_tracked_filesets(tmp_path, monkeypatch):
+    # a save over a shipped name used to rewrite data/snapshots/nominal.json in the deployed checkout,
+    # and scripts/deploy.sh then refused every later deploy (dirty working tree, exit 4)
+    monkeypatch.setenv("DUOSIM_SNAPSHOT_DIR", str(tmp_path))
+    shipped = DATA / "snapshots" / "nominal.json"
+    before = shipped.read_bytes()
+    sim = Simulator()
+    sim.load_file("nominal")
+    path = sim.save_file("nominal", "trainee copy")
+    assert path == tmp_path / "nominal.json" and shipped.read_bytes() == before
+    listed = [s for s in Simulator.list_files() if s["name"] == "nominal"]
+    assert len(listed) == 1 and listed[0]["comment"] == "trainee copy"
+    sim.load_file("nominal")  # the user copy shadows the shipped one
 
 
 def test_static_files_are_revalidated_not_heuristically_cached(client):

@@ -11,6 +11,7 @@ Scan order per step (dt = 1 s):
 from __future__ import annotations
 
 import math
+import os
 import random
 import re
 from collections import deque
@@ -25,6 +26,17 @@ from .plant import Plant, heat_balance
 from .trainer import DISTURBANCES, EventLog, Lab, Session
 
 DATA = Path(__file__).resolve().parent.parent / "data"
+# Shipped filesets (tracked in git, written only by scripts/calibrate.py and scripts/make_scenarios.py).
+BUILTIN_SNAPSHOTS = DATA / "snapshots"
+
+
+def user_snapshot_dir() -> Path:
+    """Where filesets saved from the HMI go: runtime state, git-ignored, never the tracked data/ tree
+    (a save there dirties the deployed checkout and scripts/deploy.sh then refuses every deploy)."""
+    env = os.environ.get("DUOSIM_SNAPSHOT_DIR")
+    return Path(env) if env else DATA.parent / ".duosim" / "snapshots"
+
+
 DRIVE_STATE_FIELDS = ("state", "pv", "sp", "timer", "fault_text")
 PID_STATE_FIELDS = ("mode", "sp", "out", "pv", "_i")
 SNAP_NAME = re.compile(r"^[A-Za-z0-9_-]{1,60}$")
@@ -701,13 +713,22 @@ class Simulator:
         self.log("TRAINER", "SNAPSHOT", "LOAD", snap.get("comment", ""))
 
     @staticmethod
-    def _snap_path(name):
+    def _check_name(name):
         if not isinstance(name, str) or not SNAP_NAME.match(name):
             raise CommandError("fileset name: 1-60 characters of A-Z a-z 0-9 _ -")
-        return DATA / "snapshots" / f"{name}.json"
+        return name
 
-    def save_file(self, name, comment=""):
-        path = self._snap_path(name)
+    @classmethod
+    def _snap_path(cls, name):
+        """The fileset to load: a user save shadows a shipped fileset of the same name."""
+        name = cls._check_name(name)
+        user = user_snapshot_dir() / f"{name}.json"
+        return user if user.exists() else BUILTIN_SNAPSHOTS / f"{name}.json"
+
+    def save_file(self, name, comment="", builtin=False):
+        """Save the current state.  builtin=True (calibration scripts only) writes the shipped copy."""
+        name = self._check_name(name)
+        path = (BUILTIN_SNAPSHOTS if builtin else user_snapshot_dir()) / f"{name}.json"
         fileset.dump(self.snapshot(comment), path)
         return path
 
@@ -723,10 +744,11 @@ class Simulator:
 
     @staticmethod
     def list_files():
-        d = DATA / "snapshots"
-        if not d.exists():
-            return []
-        return [{"name": p.stem, "comment": fileset.comment(p)} for p in sorted(d.glob("*.json"))]
+        found = {}
+        for d in (BUILTIN_SNAPSHOTS, user_snapshot_dir()):  # user saves last: they shadow shipped ones
+            if d.exists():
+                found.update({p.stem: p for p in d.glob("*.json")})
+        return [{"name": n, "comment": fileset.comment(p)} for n, p in sorted(found.items())]
 
     def set_all_running(self):
         """Put every drive/group into RUNNING at its setpoint (nominal plant)."""
